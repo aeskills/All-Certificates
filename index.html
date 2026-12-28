@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>All Certificates Generator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234F46E5'/%3E%3Ccircle cx='16' cy='12' r='6' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M19.5 17 21 26l-5-3-5 3 1.5-9' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <meta name="description" content="Generate Series 1 CPD, Series 2 CPD, and DSAIC Student certificates quickly as individual PDFs or in bulk from Excel/CSV as a ZIP." />
+
+  <!-- Google Fonts: UI + CPD Script + DSAIC Bold Italic Serif + Hindi Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Serif+Devanagari:wght@600;700&family=Parisienne&family=Playfair+Display:ital,wght@1,700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="styles.css?v=10" />
+
+  <!-- Pinned CDN Libraries -->
+  <!-- SheetJS 0.20.3 -->
+  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF 2.5.2 -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+  <!-- JSZip 3.10.1 -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- FileSaver.js 2.0.5 -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+  <!-- App Modules -->
+  <script defer src="js/utils.js?v=10"></script>
+  <script defer src="js/canvas.js?v=10"></script>
+  <script defer src="js/generator.js?v=10"></script>
+  <script defer src="js/app.js?v=10"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Compact Mobile-First Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="6"></circle>
+              <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path>
+            </svg>
+          </div>
+          <div class="brand-copy">
+            <h1 class="brand-title">All Certificates</h1>
+            <p class="brand-subtitle">6 CPD Templates + DSAIC Student Certificate</p>
+          </div>
+        </div>
+        <div class="privacy-badge" title="All data stays on your device — 100% browser-only.">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+          </svg>
+          <span>Browser-Only</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Global / Data / Generation Alerts -->
+      <div id="globalError" class="alert alert-error hidden" role="alert"></div>
+      <div id="dataError" class="alert alert-error hidden" role="alert"></div>
+      <div id="dataWarning" class="alert alert-warning hidden" role="status"></div>
+      <div id="generateError" class="alert alert-error hidden" role="alert"></div>
+      <div id="generateCancelled" class="alert alert-warning hidden" role="status"></div>
+
+      <!-- Single Compact Template & Date Bar -->
+      <section class="card selector-bar" aria-label="Certificate template settings">
+        <div class="selector-grid">
+          <div class="form-field selector-template-field">
+            <label for="templateSelect" class="field-label">Certificate Template</label>
+            <select id="templateSelect" class="select-input">
+              <optgroup label="CPD Series 1 — Teachers (Name + School)">
+                <option value="series1_cpd1">Series 1 · CPD-1 — NEP 2020 &amp; SDGs (1.5 hrs)</option>
+                <option value="series1_cpd2">Series 1 · CPD-2 — Classroom Planning (1 hr)</option>
+                <option value="series1_cpd3">Series 1 · CPD-3 — Building SEL Skills (1.5 hrs)</option>
+              </optgroup>
+              <optgroup label="CPD Series 2 — Teachers (Name + School)">
+                <option value="series2_cpd1">Series 2 · CPD-1 — Creative Thinking &amp; AI (2 hrs)</option>
+                <option value="series2_cpd2">Series 2 · CPD-2 — SEL 2.0 &amp; AI (2 hrs)</option>
+                <option value="series2_cpd3">Series 2 · CPD-3 — AI Foundations (2 hrs)</option>
+              </optgroup>
+              <optgroup label="DSAIC — Students (Name + School + Class)">
+                <option value="dsaic">DSAIC — Creative Activity (Students)</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="selector-date-row">
+            <div class="form-field selector-date-field">
+              <label for="certDateInput" class="field-label">Award Date</label>
+              <input type="date" id="certDateInput" class="text-input" />
+            </div>
+            <div class="selector-meta-box">
+              <span class="badge badge-info" id="templateRoleBadge">CPD · Teachers</span>
+              <span class="selector-req-text" id="templateReqSummary">Name &amp; School</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Unified Responsive Workspace (Single Container feel on mobile, 2-col on desktop) -->
+      <div class="workspace-grid">
+        <!-- LEFT COLUMN: Single Unified Input + Download Card -->
+        <section class="card unified-card" aria-label="Certificate input and download">
+          <!-- Mode Tabs -->
+          <div class="mode-tabs" role="tablist" aria-label="Creation mode">
+            <button type="button" class="mode-tab is-active" id="modeBulkBtn" role="tab" aria-selected="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              Bulk Excel (ZIP)
+            </button>
+            <button type="button" class="mode-tab" id="modeQuickBtn" role="tab" aria-selected="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              Quick PDF
+            </button>
+          </div>
+
+          <!-- ==================== MODE A: BULK EXCEL / CSV (ZIP) ==================== -->
+          <div id="bulkModePanel">
+            <div class="dropzone" id="dataDropzone" tabindex="0" role="button" aria-label="Upload Excel or CSV spreadsheet">
+              <input type="file" id="dataFileInput" accept=".xlsx,.xls,.csv" class="sr-only" />
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="8" y1="13" x2="16" y2="13"></line>
+                  <line x1="8" y1="17" x2="16" y2="17"></line>
+                </svg>
+              </div>
+              <div class="dropzone-title">Drop Excel / CSV here, or <span class="link-accent">tap to browse</span></div>
+              <div class="dropzone-meta">.xlsx, .xls, .csv · Creates school-organized ZIP</div>
+            </div>
+
+            <!-- Loaded File + Adaptive Column Mapping -->
+            <div id="dataLoadedBar" class="loaded-file-section hidden">
+              <div class="file-chip-row">
+                <div class="file-chip-left">
+                  <span class="badge badge-success">Loaded</span>
+                  <strong id="dataFileName" class="file-name"></strong>
+                  <span id="dataFileMeta" class="muted-text"></span>
+                </div>
+                <div class="file-chip-actions">
+                  <div id="sheetSelectWrap" class="inline-field hidden">
+                    <label for="sheetSelect">Sheet:</label>
+                    <select id="sheetSelect" class="select-input select-sm"></select>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm" id="replaceDataBtn">Change</button>
+                </div>
+              </div>
+
+              <!-- Adaptive Column Mapping -->
+              <div class="mapping-box">
+                <div class="mapping-header">
+                  <span class="field-label">Column Mapping</span>
+                  <span id="autoDetectBadge" class="badge badge-info hidden">Auto-detected</span>
+                  <span id="missingColBadge" class="badge badge-danger hidden">Missing column</span>
+                </div>
+                <div class="mapping-grid">
+                  <div class="form-field">
+                    <label for="nameColSelect" class="field-label" id="nameColLabel">Teacher Name <span class="req-star">*</span></label>
+                    <select id="nameColSelect" class="select-input select-sm"></select>
+                  </div>
+                  <div class="form-field">
+                    <label for="schoolColSelect" class="field-label">School Name <span class="req-star">*</span></label>
+                    <select id="schoolColSelect" class="select-input select-sm"></select>
+                  </div>
+                  <div class="form-field hidden" id="classColWrap">
+                    <label for="classColSelect" class="field-label">Class <span class="req-star">*</span></label>
+                    <select id="classColSelect" class="select-input select-sm"></select>
+                  </div>
+                  <div class="form-field hidden" id="sectionColWrap">
+                    <label for="sectionColSelect" class="field-label">Section <span class="opt-tag">(Optional)</span></label>
+                    <select id="sectionColSelect" class="select-input select-sm"></select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Compact Stats Strip -->
+              <div class="mini-stats-grid">
+                <div class="mini-stat">
+                  <span class="mini-stat-label" id="statValidLabel">Teachers</span>
+                  <strong class="mini-stat-val" id="statTotalValid">0</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-label">Schools</span>
+                  <strong class="mini-stat-val" id="statTotalSchools">0</strong>
+                </div>
+                <div class="mini-stat" id="statSkippedCard">
+                  <span class="mini-stat-label">Skipped</span>
+                  <strong class="mini-stat-val" id="statSkippedRows">0</strong>
+                </div>
+              </div>
+              <div id="statDuplicateNote" class="duplicate-note hidden"></div>
+            </div>
+
+            <!-- Bulk ZIP Action / Progress / Summary (inside same single container!) -->
+            <div class="card-divider"></div>
+
+            <div id="bulkReadyBox">
+              <button type="button" class="btn btn-primary btn-lg btn-block" id="startBulkGenerateBtn" disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span id="bulkGenerateBtnLabel">Generate &amp; Download ZIP</span>
+              </button>
+              <p class="action-hint" id="bulkReadyHint">Upload an Excel/CSV sheet to download all certificates in a ZIP.</p>
+            </div>
+
+            <div id="bulkProgressBox" class="hidden" aria-live="polite">
+              <div class="progress-header">
+                <div class="progress-text-col">
+                  <div class="progress-title" id="progressPhaseTitle">Generating certificates...</div>
+                  <div class="muted-text progress-detail" id="progressDetailText">Preparing...</div>
+                </div>
+                <div class="progress-count-badge" id="progressCountText">0 of 0</div>
+              </div>
+              <div class="progress-track" role="progressbar" id="progressBarTrack" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="progress-fill" id="progressBarFill" style="width: 0%"></div>
+              </div>
+              <div class="progress-footer">
+                <span class="muted-text" id="progressTimeText">Starting...</span>
+                <button type="button" class="btn btn-danger btn-sm" id="cancelGenerateBtn">Cancel</button>
+              </div>
+            </div>
+
+            <div id="bulkSummaryBox" class="hidden">
+              <div class="summary-banner">
+                <div class="summary-check" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+                <div>
+                  <div class="summary-title">ZIP Downloaded!</div>
+                  <div class="muted-text" id="summaryFileText"></div>
+                </div>
+              </div>
+              <div class="mini-stats-grid summary-stats">
+                <div class="mini-stat mini-stat-success">
+                  <span class="mini-stat-label">Created</span>
+                  <strong class="mini-stat-val" id="summaryCreated">0</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-label">Folders</span>
+                  <strong class="mini-stat-val" id="summarySchools">0</strong>
+                </div>
+                <div class="mini-stat" id="summarySkippedCard">
+                  <span class="mini-stat-label">Skipped</span>
+                  <strong class="mini-stat-val" id="summarySkipped">0</strong>
+                </div>
+              </div>
+              <div class="summary-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="downloadZipAgainBtn">Download ZIP Again</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="downloadReportOnlyBtn">report.csv</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="regenerateBtn">New Run</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== MODE B: QUICK DIRECT PDF (NO ZIP!) ==================== -->
+          <div id="quickModePanel" class="hidden">
+            <!-- Numbered Certificate Slot Tabs (1, 2, 3... + Add) in one compact row -->
+            <div class="quick-slots-bar">
+              <div class="quick-slots-header">
+                <span class="field-label">Certificate Tabs</span>
+                <button type="button" class="btn-text-danger hidden" id="removeActiveSlotBtn">Remove #<span id="removeSlotNum">1</span></button>
+              </div>
+              <div class="slot-pills-row" id="quickSlotPills" role="tablist" aria-label="Quick certificate tabs"></div>
+            </div>
+
+            <!-- Single Compact Form Container (switches cleanly per selected tab — zero scrolling!) -->
+            <div class="quick-form">
+              <div class="form-field">
+                <label for="quickNameInput" class="field-label" id="quickNameLabel">Teacher Name <span class="req-star">*</span></label>
+                <input type="text" id="quickNameInput" class="text-input" placeholder="Teacher Name" autocomplete="off" />
+              </div>
+              <div class="form-field">
+                <label for="quickSchoolInput" class="field-label">School Name <span class="req-star">*</span></label>
+                <input type="text" id="quickSchoolInput" class="text-input" placeholder="School Name" autocomplete="off" />
+              </div>
+              <div class="quick-dsaic-row hidden" id="quickDsaicFields">
+                <div class="form-field">
+                  <label for="quickClassInput" class="field-label">Class <span class="req-star">*</span></label>
+                  <input type="text" id="quickClassInput" class="text-input" placeholder="Class" autocomplete="off" />
+                </div>
+                <div class="form-field">
+                  <label for="quickSectionInput" class="field-label">Section <span class="opt-tag">(Optional)</span></label>
+                  <input type="text" id="quickSectionInput" class="text-input" placeholder="Section" autocomplete="off" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Direct PDF Download Buttons (NO ZIP!) -->
+            <div class="quick-download-bar">
+              <button type="button" class="btn btn-primary btn-lg btn-block" id="quickDownloadPrimaryBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span id="quickPrimaryBtnLabel">Download PDF</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-block hidden" id="quickDownloadSingleSlotBtn">
+                Download #1 Only (PDF)
+              </button>
+              <div id="quickSuccessNote" class="quick-success-note hidden" role="status"></div>
+              <p class="action-hint" id="quickFilenameHint">Direct PDF download — no ZIP folder created.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Live Certificate Preview -->
+        <section class="card preview-card" aria-labelledby="previewHeading">
+          <div class="card-header-row preview-header-compact">
+            <div>
+              <h2 id="previewHeading" class="card-title">Live Certificate Preview</h2>
+              <p class="card-desc" id="templateStatusText">Loading selected certificate template...</p>
+            </div>
+            <div class="preview-header-actions">
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="downloadSinglePdfBtn" title="Download this certificate directly as a single PDF">
+                Download PDF
+              </button>
+              <span class="badge badge-success hidden" id="templateReadyBadge">Ready</span>
+            </div>
+          </div>
+
+          <div class="preview-canvas-wrap">
+            <canvas id="previewCanvas" aria-label="Selected certificate live preview"></canvas>
+          </div>
+
+          <!-- Compact Row Switcher -->
+          <div id="previewNavBar" class="preview-nav-bar hidden">
+            <div class="preview-nav-left">
+              <button type="button" class="btn btn-secondary btn-sm" id="prevRowBtn">Prev</button>
+              <span class="preview-counter" id="previewRowCounter">1 / 1</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="nextRowBtn">Next</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="jumpLongestBtn">Longest</button>
+              <button type="button" class="btn btn-ghost btn-sm hidden" id="jumpHindiBtn">Hindi</button>
+            </div>
+            <div class="preview-meta-right">
+              <span class="preview-row-label" id="previewCurrentRowText"></span>
+              <span class="auto-shrink-pill hidden" id="autoShrinkInfo"></span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Bottom Data Inspection Tables (shown in Bulk mode after Excel upload) -->
+      <section id="dataTablesSection" class="data-preview-layout hidden" aria-label="Uploaded spreadsheet breakdown">
+        <div class="card">
+          <div class="card-header-row">
+            <h3 class="card-title" id="schoolsTableTitle">Recipients per School</h3>
+            <span class="pill-count" id="schoolCountPill">0 schools</span>
+          </div>
+          <div class="table-search-row">
+            <input type="search" id="schoolSearchInput" class="text-input input-sm" placeholder="Filter schools..." aria-label="Filter schools" />
+          </div>
+          <div class="table-scroll table-scroll-md">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>School Folder</th>
+                  <th class="num-col">Count</th>
+                </tr>
+              </thead>
+              <tbody id="schoolsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h3 class="card-title" id="rowsTableTitle">Recipient List Preview</h3>
+            <div class="segmented-control" role="tablist" aria-label="Filter rows">
+              <button type="button" class="seg-btn is-active" data-filter="all" id="filterAllBtn">All</button>
+              <button type="button" class="seg-btn" data-filter="valid" id="filterValidBtn">Valid</button>
+              <button type="button" class="seg-btn" data-filter="skipped" id="filterSkippedBtn">Skipped</button>
+            </div>
+          </div>
+          <div class="table-scroll table-scroll-md">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="num-col">Row #</th>
+                  <th id="rowsColNameHead">Teacher Name</th>
+                  <th>School Name</th>
+                  <th id="rowsColClassHead" class="hidden">Class / Sec</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="rowsPreviewBody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span class="muted-text" id="previewRangeText"></span>
+            <div class="pagination-btns">
+              <button type="button" class="btn btn-ghost btn-sm" id="previewPrevPageBtn">Prev</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="previewNextPageBtn">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Validation Popup Modal -->
+  <div id="validationModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <h3 id="modalTitle" class="modal-title">Required Information Missing</h3>
+      <p id="modalMessage" class="modal-message"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary hidden" id="modalSwitchToCpdBtn">Switch to CPD Template</button>
+        <button type="button" class="btn btn-primary" id="modalCloseBtn">Got It</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
